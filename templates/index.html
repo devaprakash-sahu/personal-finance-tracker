@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Personal Finance Tracker</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <!-- =========================
+         HEADER
+         ========================= -->
+
+    <header>
+
+        <div class="header-icon">
+            💰
+        </div>
+
+        <h1>
+            Personal Finance Tracker
+        </h1>
+
+        <h1 class="greeting">
+            Hey, Dev! 👋
+        </h1>
+
+        <p>
+            Manage your income, expenses and financial goals.
+        </p>
+
+    </header>
+
+
+    <!-- =========================
+         FLASH MESSAGE
+         ========================= -->
+
+    {% with messages = get_flashed_messages() %}
+
+        {% if messages %}
+
+            <div class="message">
+                {{ messages[0] }}
+            </div>
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- =========================
+         TRANSACTION OVERVIEW
+         ========================= -->
+
+    <section class="filter-panel">
+
+        <div class="filter-title">
+
+            <div class="filter-icon">
+                📅
+            </div>
+
+            <div>
+
+                <h3>
+                    Transaction Overview
+                </h3>
+
+                <p>
+                    View your finances by month.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <form
+            method="GET"
+            class="month-filter"
+        >
+
+            <label for="month">
+                Month
+            </label>
+
+            <select
+                name="month"
+                id="month"
+                onchange="this.form.submit()"
+            >
+
+                <option
+                    value="all"
+                    {% if selected_month == "all" %}
+                    selected
+                    {% endif %}
+                >
+                    All Time
+                </option>
+
+
+                {% for month in months %}
+
+                    <option
+                        value="{{ month['month'] }}"
+                        {% if selected_month == month['month'] %}
+                        selected
+                        {% endif %}
+                    >
+                        {{ month['month'] }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </form>
+
+
+        <!-- =========================
+             DATA ACTIONS
+             ========================= -->
+
+        <div class="data-actions">
+
+            <a
+                href="{{ url_for('export_csv', month=selected_month) }}"
+                class="data-action export-button"
+            >
+                📥 Export CSV
+            </a>
+
+
+            <a
+                href="{{ url_for('backup_database') }}"
+                class="data-action backup-button"
+            >
+                🗃️ Backup Database
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         SUMMARY CARDS
+         ========================= -->
+
+    <section class="summary">
+
+
+        <!-- TOTAL INCOME -->
+
+        <div class="card income-card">
+
+            <div class="card-icon">
+                💰
+            </div>
+
+            <div class="card-content">
+
+                <span>
+                    Total Income
+                </span>
+
+                <strong>
+                    ₹{{ "%.2f"|format(income) }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- TOTAL EXPENSE -->
+
+        <div class="card expense-card">
+
+            <div class="card-icon">
+                💸
+            </div>
+
+            <div class="card-content">
+
+                <span>
+                    Total Expense
+                </span>
+
+                <strong>
+                    ₹{{ "%.2f"|format(expense) }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- CURRENT BALANCE -->
+
+        <div class="card balance-card">
+
+            <div class="card-icon">
+                💳
+            </div>
+
+            <div class="card-content">
+
+                <span>
+                    Current Balance
+                </span>
+
+                <strong>
+                    ₹{{ "%.2f"|format(balance) }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+    </section>
+
+
+    <!-- =========================
+         BUDGET STATUS
+         ========================= -->
+
+    <section class="budget-status {{ budget_status }}">
+
+
+        <div class="budget-status-icon">
+
+            {% if budget_status == "good" %}
+
+                🔔
+
+            {% elif budget_status == "warning" %}
+
+                ⚠️
+
+            {% elif budget_status == "danger" %}
+
+                🚨
+
+            {% else %}
+
+                💡
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="budget-status-content">
+
+            <h2>
+                Budget Status
+            </h2>
+
+
+            {% if budget_status == "no-income" %}
+
+                <p>
+                    No income has been recorded yet.
+                    Add an income transaction to start tracking your budget. 💡
+                </p>
+
+
+            {% elif budget_status == "good" %}
+
+                <p>
+                    You still have
+                    {{ "%.1f"|format(remaining_percentage) }}%
+                    of your income remaining.
+                    You're doing well! 🟢
+                </p>
+
+
+            {% elif budget_status == "warning" %}
+
+                <p>
+                    You have
+                    {{ "%.1f"|format(remaining_percentage) }}%
+                    of your income remaining.
+                    Keep an eye on your spending. 🟡
+                </p>
+
+
+            {% else %}
+
+                <p>
+                    You have
+                    {{ "%.1f"|format(remaining_percentage) }}%
+                    of your income remaining.
+                    Your spending is getting high. 🔴
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+    </section>
+
+
+    <!-- =========================
+         FINANCIAL INSIGHTS
+         ========================= -->
+
+    <section class="panel financial-insights">
+
+        <div class="section-heading">
+
+            <span>
+                💡
+            </span>
+
+            <h2>
+                Financial Insights
+            </h2>
+
+        </div>
+
+
+        <div class="insights-grid">
+
+
+            <!-- SAVINGS RATE -->
+
+            <div class="insight-card">
+
+                <div class="insight-icon">
+                    💰
+                </div>
+
+                <div class="insight-content">
+
+                    <span>
+                        Savings Rate
+                    </span>
+
+                    <strong>
+                        {{ "%.1f"|format(savings_rate) }}%
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- HIGHEST EXPENSE CATEGORY -->
+
+            <div class="insight-card">
+
+                <div class="insight-icon">
+                    🏆
+                </div>
+
+                <div class="insight-content">
+
+                    <span>
+                        Highest Expense Category
+                    </span>
+
+                    <strong>
+
+                        {% if highest_expense_category %}
+                            {{ highest_expense_category }}
+                        {% else %}
+                            No expenses yet
+                        {% endif %}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- LARGEST TRANSACTION -->
+
+            <div class="insight-card">
+
+                <div class="insight-icon">
+                    💸
+                </div>
+
+                <div class="insight-content">
+
+                    <span>
+                        Largest Transaction
+                    </span>
+
+                    <strong>
+
+                        {% if largest_transaction %}
+
+                            ₹{{ "%.2f"|format(largest_transaction["amount"]) }}
+
+                            <small>
+                                ({{ largest_transaction["transaction_type"] }})
+                            </small>
+
+                        {% else %}
+
+                            No transactions yet
+
+                        {% endif %}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- NUMBER OF TRANSACTIONS -->
+
+            <div class="insight-card">
+
+                <div class="insight-icon">
+                    🧾
+                </div>
+
+                <div class="insight-content">
+
+                    <span>
+                        Number of Transactions
+                    </span>
+
+                    <strong>
+                        {{ transaction_count }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <!-- SIMPLE FINANCIAL MESSAGE -->
+
+        <div class="financial-message">
+
+            <span>
+                💡
+            </span>
+
+            <p>
+                {{ financial_message }}
+            </p>
+
+        </div>
+
+
+    </section>
+
+
+    <!-- =========================
+         ADD TRANSACTION
+         ========================= -->
+
+    <section class="panel">
+
+        <div class="section-heading">
+
+            <span>
+                ➕
+            </span>
+
+            <h2>
+                Add Transaction
+            </h2>
+
+        </div>
+
+
+        <form
+            action="{{ url_for('add_transaction') }}"
+            method="POST"
+            class="form-grid"
+        >
+
+
+            <!-- TYPE -->
+
+            <label>
+
+                Type
+
+                <select
+                    name="transaction_type"
+                    required
+                >
+
+                    <option value="Expense">
+                        Expense
+                    </option>
+
+                    <option value="Income">
+                        Income
+                    </option>
+
+                </select>
+
+            </label>
+
+
+            <!-- CATEGORY -->
+
+            <label>
+
+                Category
+
+                <input
+                    type="text"
+                    name="category"
+                    placeholder="Food, Salary..."
+                    maxlength="100"
+                    required
+                >
+
+            </label>
+
+
+            <!-- AMOUNT -->
+
+            <label>
+
+                Amount
+
+                <input
+                    type="number"
+                    name="amount"
+                    step="0.01"
+                    min="0.01"
+                    max="999999999.99"
+                    placeholder="0.00"
+                    required
+                >
+
+            </label>
+
+
+            <!-- DATE -->
+
+            <label>
+
+                Date
+
+                <input
+                    type="date"
+                    name="transaction_date"
+                    required
+                >
+
+            </label>
+
+
+            <!-- DESCRIPTION -->
+
+            <label class="wide">
+
+                Description
+
+                <input
+                    type="text"
+                    name="description"
+                    placeholder="Optional note"
+                    maxlength="500"
+                >
+
+            </label>
+
+
+            <!-- SUBMIT -->
+
+            <div class="wide">
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                >
+                    Add Transaction
+                </button>
+
+            </div>
+
+
+        </form>
+
+    </section>
+
+
+    <!-- =========================
+         EXPENSE VS INCOME
+         ========================= -->
+
+    <section class="panel">
+
+        <div class="section-heading">
+
+            <span>
+                📊
+            </span>
+
+            <h2>
+                Expense vs Income
+            </h2>
+
+        </div>
+
+
+        <div class="expense-summary">
+
+
+            <div>
+
+                <span>
+                    Income
+                </span>
+
+                <strong>
+                    ₹{{ "%.2f"|format(income) }}
+                </strong>
+
+            </div>
+
+
+            <div>
+
+                <span>
+                    Expense
+                </span>
+
+                <strong>
+                    ₹{{ "%.2f"|format(expense) }}
+                </strong>
+
+            </div>
+
+
+        </div>
+
+
+        <div class="finance-bar">
+
+            <div
+                class="expense-progress"
+                style="width: {{ expense_percentage }}%;"
+            >
+
+                {% if expense_percentage > 0 %}
+
+                    {{ "%.1f"|format(expense_percentage) }}%
+
+                {% endif %}
+
+            </div>
+
+
+            <span class="remaining-label">
+
+                {{ "%.1f"|format(100 - expense_percentage) }}%
+                remaining
+
+            </span>
+
+        </div>
+
+
+        <div class="bar-caption">
+
+            <span>
+                ₹{{ "%.2f"|format(expense) }} spent
+            </span>
+
+            <span>
+                ₹{{ "%.2f"|format(remaining) }} remaining
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         TRANSACTIONS
+         ========================= -->
+
+    <section class="panel">
+
+        <div class="transaction-header">
+
+            <div class="section-heading">
+
+                <span>
+                    📋
+                </span>
+
+                <h2>
+                    Transactions
+                </h2>
+
+            </div>
+
+
+            <div class="search-box">
+
+                <span>
+                    🔍
+                </span>
+
+                <input
+                    type="text"
+                    id="transactionSearch"
+                    placeholder="Search transactions..."
+                    onkeyup="searchTransactions()"
+                >
+
+                <button
+                    type="button"
+                    class="clear-button"
+                    onclick="clearSearch()"
+                >
+                    Clear
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="table-wrap">
+
+            {% if transactions %}
+
+                <table id="transactionTable">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Type
+                            </th>
+
+                            <th>
+                                Category
+                            </th>
+
+                            <th>
+                                Amount
+                            </th>
+
+                            <th>
+                                Date
+                            </th>
+
+                            <th>
+                                Description
+                            </th>
+
+                            <th>
+                                Actions
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for transaction in transactions %}
+
+                            <tr>
+
+                                <td>
+
+                                    {% if transaction["transaction_type"] == "Income" %}
+
+                                        <span class="transaction-type income">
+                                            Income
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="transaction-type expense">
+                                            Expense
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <td>
+                                    {{ transaction["category"] }}
+                                </td>
+
+
+                                <td>
+
+                                    {% if transaction["transaction_type"] == "Income" %}
+
+                                        <span class="income-amount">
+                                            ₹{{ "%.2f"|format(transaction["amount"]) }}
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="expense-amount">
+                                            ₹{{ "%.2f"|format(transaction["amount"]) }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <td>
+                                    {{ transaction["transaction_date"][8:10] }}-{{ transaction["transaction_date"][5:7] }}-{{ transaction["transaction_date"][0:4] }}
+                                </td>
+
+
+                                <td>
+                                    {{ transaction["description"] or "-" }}
+                                </td>
+
+
+                                <td>
+
+                                    <div class="actions">
+
+                                        <a
+                                            href="{{ url_for('edit_transaction', transaction_id=transaction['id']) }}"
+                                            class="edit"
+                                        >
+                                            ✏️ Edit
+                                        </a>
+
+
+                                        <form
+                                            action="{{ url_for('delete_transaction', transaction_id=transaction['id']) }}"
+                                            method="POST"
+                                        >
+
+                                            <button
+                                                type="button"
+                                                class="delete"
+                                                onclick="openDeleteModal('{{ transaction['id'] }}')"
+                                            >
+                                                🗑️ Delete
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <div>
+                        📭
+                    </div>
+
+                    <p>
+                        No transactions found.
+                    </p>
+
+                    <small>
+                        Add your first transaction above.
+                    </small>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         CATEGORY BREAKDOWN
+         ========================= -->
+
+    <section class="panel">
+
+        <div class="section-heading">
+
+            <span>
+                🗂️
+            </span>
+
+            <h2>
+                Expense by Category
+            </h2>
+
+        </div>
+
+
+        {% if category_data %}
+
+            <div class="category-list">
+
+                {% for item in category_data %}
+
+                    <div class="category-item">
+
+                        <div class="category-info">
+
+                            <span>
+                                {{ item["category"] }}
+                            </span>
+
+                            <strong>
+                                ₹{{ "%.2f"|format(item["amount"]) }}
+                            </strong>
+
+                        </div>
+
+
+                        <div class="category-bar">
+
+                            <div
+                                class="category-progress"
+                                style="width: {{ item['percentage'] }}%;"
+                            ></div>
+
+                        </div>
+
+
+                        <small>
+                            {{ "%.1f"|format(item["percentage"]) }}%
+                        </small>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+        {% else %}
+
+            <div class="empty-state">
+
+                <div>
+                    📊
+                </div>
+
+                <p>
+                    No expense category data available.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+</div>
+
+
+<!-- =========================
+     DELETE MODAL
+     ========================= -->
+
+<div
+    class="modal"
+    id="deleteModal"
+>
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+            ⚠️
+        </div>
+
+        <h2>
+            Delete Transaction?
+        </h2>
+
+        <p>
+            Are you sure you want to delete this transaction?
+            This action cannot be undone.
+        </p>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="cancel-delete"
+                onclick="closeDeleteModal()"
+            >
+                Cancel
+            </button>
+
+
+            <form
+                id="deleteForm"
+                method="POST"
+            >
+
+                <button
+                    type="submit"
+                    class="confirm-delete"
+                >
+                    Delete
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     JAVASCRIPT
+     ========================= -->
+
+<script>
+
+function searchTransactions() {
+
+    const input =
+        document.getElementById("transactionSearch");
+
+    const filter =
+        input.value.toLowerCase();
+
+    const table =
+        document.getElementById("transactionTable");
+
+    if (!table) {
+        return;
+    }
+
+    const rows =
+        table.getElementsByTagName("tr");
+
+    for (let i = 1; i < rows.length; i++) {
+
+        const text =
+            rows[i].textContent.toLowerCase();
+
+        if (text.includes(filter)) {
+
+            rows[i].style.display = "";
+
+        } else {
+
+            rows[i].style.display = "none";
+
+        }
+
+    }
+
+}
+
+
+function clearSearch() {
+
+    const input =
+        document.getElementById("transactionSearch");
+
+    input.value = "";
+
+    searchTransactions();
+
+}
+
+
+function openDeleteModal(transactionId) {
+
+    const modal =
+        document.getElementById("deleteModal");
+
+    const form =
+        document.getElementById("deleteForm");
+
+    form.action =
+        "/delete/" + transactionId;
+
+    modal.classList.add("show");
+
+}
+
+
+function closeDeleteModal() {
+
+    const modal =
+        document.getElementById("deleteModal");
+
+    modal.classList.remove("show");
+
+}
+
+
+window.onclick = function(event) {
+
+    const modal =
+        document.getElementById("deleteModal");
+
+    if (event.target === modal) {
+
+        closeDeleteModal();
+
+    }
+
+};
+
+
+</script>
+
+
+</body>
+
+</html>

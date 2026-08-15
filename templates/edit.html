@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Edit Transaction - Personal Finance Tracker</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <!-- =========================
+         HEADER
+         ========================= -->
+
+    <header>
+
+        <h1>
+            Edit Transaction
+        </h1>
+
+        <p>
+            Update your transaction details.
+        </p>
+
+    </header>
+
+
+    <!-- =========================
+         FLASH MESSAGE
+         ========================= -->
+
+    {% with messages = get_flashed_messages() %}
+
+        {% if messages %}
+
+            <div class="message">
+                {{ messages[0] }}
+            </div>
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- =========================
+         EDIT TRANSACTION
+         ========================= -->
+
+    <section class="panel edit-panel">
+
+        <div class="section-heading">
+
+            <h2>
+                Edit Transaction
+            </h2>
+
+        </div>
+
+
+        <form
+            method="POST"
+            class="form-grid"
+        >
+
+
+            <!-- Type -->
+
+            <label>
+
+                Type
+
+                <select
+                    name="transaction_type"
+                    required
+                >
+
+                    <option
+                        value="Expense"
+                        {% if transaction["transaction_type"] == "Expense" %}
+                        selected
+                        {% endif %}
+                    >
+                        Expense
+                    </option>
+
+
+                    <option
+                        value="Income"
+                        {% if transaction["transaction_type"] == "Income" %}
+                        selected
+                        {% endif %}
+                    >
+                        Income
+                    </option>
+
+                </select>
+
+            </label>
+
+
+            <!-- Category -->
+
+            <label>
+
+                Category
+
+                <input
+                    type="text"
+                    name="category"
+                    value="{{ transaction['category'] }}"
+                    required
+                >
+
+            </label>
+
+
+            <!-- Amount -->
+
+            <label>
+
+                Amount
+
+                <input
+                    type="number"
+                    name="amount"
+                    step="0.01"
+                    min="0.01"
+                    value="{{ transaction['amount'] }}"
+                    required
+                >
+
+            </label>
+
+
+            <!-- Date -->
+
+            <label>
+
+                Date
+
+                <input
+                    type="date"
+                    name="transaction_date"
+                    value="{{ transaction['transaction_date'] }}"
+                    required
+                >
+
+            </label>
+
+
+            <!-- Description -->
+
+            <label class="wide">
+
+                Description
+
+                <input
+                    type="text"
+                    name="description"
+                    value="{{ transaction['description'] or '' }}"
+                    placeholder="Optional note"
+                >
+
+            </label>
+
+
+            <!-- Buttons -->
+
+            <div class="edit-actions">
+
+                <button
+                    type="submit"
+                    class="update-btn"
+                >
+                    Update Transaction
+                </button>
+
+
+                <a
+                    href="{{ url_for('index') }}"
+                    class="cancel-btn"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+
+        </form>
+
+    </section>
+
+
+</div>
+
+
+</body>
+
+</html>

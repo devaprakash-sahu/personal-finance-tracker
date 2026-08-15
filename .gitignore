@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+finance.db
+.venv/
+venv/
+.env
+backups/
