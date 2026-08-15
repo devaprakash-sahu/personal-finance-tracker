@@ -53,7 +53,8 @@ personal_finance_tracker/
 ├── README.md
 ├── .gitignore
 ├── templates/
-│   └── index.html
+│   ├── index.html
+│   └── edit.html
 └── static/
     └── style.css
 ```
